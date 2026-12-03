@@ -1,0 +1,32 @@
+# StockFlow — independent Neon edition
+
+This project runs without Base44. The frontend is Vite + React; the API is Express + PostgreSQL (`pg`); data is stored in Neon PostgreSQL.
+
+## 1. Database setup
+1. In Neon, rotate the password that was previously pasted into chat.
+2. Open the Neon SQL Editor and run `database-schema.sql`. This creates the nine inventory tables and the `app_users` table.
+3. Copy `backend/.env.example` to `backend/.env`, then set `DATABASE_URL` to the new Neon connection string and set a long random `JWT_SECRET`. Never put the database URL in a `VITE_` variable.
+
+## 2. Install
+Run from the project root:
+
+```bash
+npm install
+cd backend && npm install && cd ..
+```
+
+## 3. Configure and run
+Create root `.env` containing `VITE_API_URL=http://localhost:3000`. In `backend/.env`, set `DATABASE_URL`, `JWT_SECRET`, `PORT=3000`, and `FRONTEND_ORIGIN=http://localhost:5173`.
+
+Terminal 1 (API): `cd backend && npm run dev`
+Terminal 2 (frontend): `npm run dev`
+Open http://localhost:5173.
+
+The first account registered becomes the administrator; later registrations are standard users. Sign in is local JWT authentication. Do not expose the API publicly until you have reviewed registration policy and authorization rules.
+
+## Notes / remaining integrations
+- Base44 SDK, Base44 Vite plugin, Base44 app configuration, and Base44 authentication have been removed.
+- Product, supplier, customer, category, stock movement, and transaction data operations now use the independent API and Neon.
+- Import supports CSV and JSON. Base44's hosted file upload and AI spreadsheet extraction were proprietary services; XLS/XLSX and AI extraction are intentionally not claimed as migrated.
+- The original Base44 MCP OAuth consent page is removed because it depended on Base44's MCP service.
+- The existing SQL schema is retained and extended with `app_users`.
