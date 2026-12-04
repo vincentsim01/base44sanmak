@@ -26,10 +26,11 @@ export default function Customers() {
 
   const queryClient = useQueryClient();
 
-  const { data: customers = [], isLoading } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["customers"],
     queryFn: () => db.entities.Customer.list()
   });
+  const customers = data ?? [];
 
   const createCustomer = useMutation({
     mutationFn: (data) => db.entities.Customer.create(data),
@@ -71,7 +72,7 @@ export default function Customers() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
           <div>
             <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Customers</h1>
-            <p className="text-slate-500 mt-1">{customers.length} customers</p>
+            {data && <p className="text-slate-500 mt-1">{customers.length} customers</p>}
           </div>
           <div className="flex gap-2">
             <Button variant={showFavourites ? "default" : "outline"} onClick={() => setShowFavourites(v => !v)}>
@@ -108,11 +109,20 @@ export default function Customers() {
           </Select>
         </div>
 
+        {isError && (
+          <div role="alert" className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            <p>Could not load customers: {error.message}</p>
+            <Button variant="outline" className="mt-3" onClick={() => refetch()}>
+              Retry
+            </Button>
+          </div>
+        )}
+
         {isLoading ? (
           <div className="flex items-center justify-center py-16">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-slate-900" />
           </div>
-        ) : filtered.length === 0 ? (
+        ) : !data ? null : filtered.length === 0 ? (
           <div className="text-center py-16">
             <Users className="w-12 h-12 text-slate-300 mx-auto mb-4" />
             <p className="text-slate-500">No customers found</p>

@@ -24,6 +24,8 @@ Open http://localhost:5173.
 
 The first account registered becomes the administrator; later registrations are standard users. Sign in is local JWT authentication. Do not expose the API publicly until you have reviewed registration policy and authorization rules.
 
+For local development only, set `ENABLE_AUTH_BYPASS=true` in `backend/.env` to let the temporary frontend admin access API data without signing in. The bypass is disabled whenever `NODE_ENV=production`; never expose the API while it is enabled.
+
 ## Notes / remaining integrations
 - Base44 SDK, Base44 Vite plugin, Base44 app configuration, and Base44 authentication have been removed.
 - Product, supplier, customer, category, stock movement, and transaction data operations now use the independent API and Neon.
