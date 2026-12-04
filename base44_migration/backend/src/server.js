@@ -10,6 +10,7 @@ if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required in back
 if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET is required in backend/.env');
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } });
 const app = express();
+const authBypassEnabled = process.env.ENABLE_AUTH_BYPASS === 'true' && process.env.NODE_ENV !== 'production';
 app.use(cors({ origin: process.env.FRONTEND_ORIGIN?.split(',') || 'http://localhost:5173' }));
 app.use(express.json({ limit: '5mb' }));
 const TABLES = {
@@ -23,7 +24,13 @@ const TABLES = {
   customer_transactions: ['id','customer_id','customer_name','purpose','date','reference','status','notes','items','total_value','created_date','updated_date','created_by_id'],
   warehouse_zones: ['id','name','code','description','capacity','created_date','updated_date','created_by_id'],
 };
-const auth = (req,res,next) => { try { const token=(req.headers.authorization||'').replace(/^Bearer\s+/i,''); if(!token) return res.status(401).json({message:'Sign in required'}); req.user=jwt.verify(token,process.env.JWT_SECRET); next(); } catch { return res.status(401).json({message:'Session expired. Please sign in again.'}); } };
+const auth = (req,res,next) => {
+  if (authBypassEnabled) {
+    req.user = { id: 'local-dev-user', email: 'local-dev@stockflow.local', role: 'admin', name: 'Local Developer' };
+    return next();
+  }
+  try { const token=(req.headers.authorization||'').replace(/^Bearer\s+/i,''); if(!token) return res.status(401).json({message:'Sign in required'}); req.user=jwt.verify(token,process.env.JWT_SECRET); next(); } catch { return res.status(401).json({message:'Session expired. Please sign in again.'}); }
+};
 const requireAdmin = (req,res,next) => req.user?.role === 'admin' ? next() : res.status(403).json({message:'Administrator access required'});
 const tokenFor = user => jwt.sign({ id:user.id, email:user.email, role:user.role, name:user.name },process.env.JWT_SECRET,{expiresIn:'7d'});
 app.get('/api/health', async (_req,res) => { try { await pool.query('select 1'); res.json({ok:true,database:'connected'}); } catch(e) { res.status(500).json({ok:false,message:'Database connection failed'}); } });
@@ -43,4 +50,5 @@ app.patch('/api/:table/:id',requireAdmin,async(req,res)=>{const table=req.params
 app.delete('/api/:table/bulk',requireAdmin,async(req,res)=>{const {sql,values}=safeWhere(req.params.table,req.body?.filter||{});await pool.query(`delete from "${req.params.table}"${sql}`,values);res.status(204).end();});
 app.delete('/api/:table/:id',requireAdmin,async(req,res)=>{await pool.query(`delete from "${req.params.table}" where id=$1`,[req.params.id]);res.status(204).end();});
 app.use((err,_req,res,_next)=>{console.error(err);res.status(500).json({message:'Internal server error'});});
+if (authBypassEnabled) console.warn('WARNING: Development auth bypass is enabled; do not expose this API.');
 const port=Number(process.env.PORT||3000);app.listen(port,()=>console.log(`StockFlow API listening on http://localhost:${port}`));
